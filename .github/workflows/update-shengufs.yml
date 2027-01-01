@@ -1,0 +1,22 @@
+name: Update ShengUfs gitlink
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bump ShengUfs to unixnu-aware commit
+        run: |
+          target=cff9525cb7e81c43ba59a12f349d50685634f02f
+          cur=$(git ls-tree HEAD drivers/ShengUfs | awk '{print $3}')
+          echo "current=$cur target=$target"
+          [ "$cur" = "$target" ] && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git update-index --cacheinfo 160000,$target,drivers/ShengUfs
+          git commit -m "drivers/ShengUfs: prefer unixnu GPT partition for dual-boot"
+          git push
