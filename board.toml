@@ -99,7 +99,7 @@ tool = "scripts/build-boot-runtime.py"
 target = "ios27"
 build = "24A446"
 gpu_backend = "native"
-data_gib = 213
+data_gib = 150
 skip_setup = true
 trust_components = ["StaticTrustCache", "Cryptex1,SystemTrustCache", "Cryptex1,AppTrustCache"]
 wallpapers = ["ipados27", "ipados27-floating"]
@@ -381,7 +381,7 @@ ramdisk_max_bytes = 199229440
 # + 13 GiB APFS Data container + 1 GiB log reserve = ~31.4 GiB, leaving ~0.6 GiB margin.
 # This follows seed-data-grow.py --auto (one extra GiB free) for 34359738368 bytes.
 # Changing Data size requires a fresh initialization; it does not resize an existing Data volume.
-"data_gib" = 213
+"data_gib" = 150
 # The owner apfs_boot_util for the read-only root container (launchd mount-phase-1/2), with apfs-boot-shim=1.
 "boot_shims" = true
 # Mode B Stock Dolby DAP + CS35L43 HALO DSP audio server plug-in in /Library/Audio/Plug-Ins/HAL (Library/ files of addon).
