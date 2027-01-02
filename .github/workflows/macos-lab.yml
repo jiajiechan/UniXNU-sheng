@@ -185,8 +185,10 @@ jobs:
         id: build-cache
         uses: actions/cache/restore@v4
         with:
-          key: sheng-macos27-nativemetal-v2-${{ inputs.page_size }}-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: sheng-macos27-nativemetal-v2-${{ inputs.page_size }}-${{ runner.os }}-
+          key: sheng-macos27-nativemetal-v3-${{ inputs.page_size }}-${{ runner.os }}-${{ hashFiles('device/board.toml') }}-${{ github.run_id }}
+          restore-keys: |
+            sheng-macos27-nativemetal-v3-${{ inputs.page_size }}-${{ runner.os }}-${{ hashFiles('device/board.toml') }}-
+            sheng-macos27-nativemetal-v2-${{ inputs.page_size }}-${{ runner.os }}-
           path: |
             UniXNU/out/feeds
             NativeMetal/target
@@ -194,6 +196,40 @@ jobs:
             ${{ steps.refs.outputs.work_dir }}/runtime/data.dbr
             device/drivers/Ath12kWifi/deps
             device/.cache/firmware
+
+      - name: Ensure Data seed matches board.toml data_gib
+        working-directory: UniXNU
+        env:
+          WORK_DIR: ${{ steps.refs.outputs.work_dir }}
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess, sys
+          from pathlib import Path
+          text = Path('../device/board.toml').read_text()
+          vals = set(re.findall(r'^\s*"?data_gib"?\s*=\s*(\d+)\s*$', text, re.M))
+          if len(vals) != 1:
+              raise SystemExit(f'Expected a single data_gib in board.toml, found {vals}')
+          gib = int(vals.pop())
+          out = Path(os.environ['WORK_DIR'].removeprefix('UniXNU/')) / 'runtime'
+          base = out / 'data.dbr'
+          target = gib * 1024**3
+          sys.path.insert(0, 'drivers/DarwinBoot/Test')
+          import packed_ramdisk
+          if not base.is_file():
+              raise SystemExit('No base data.dbr restored from cache; cannot grow the Data seed')
+          logical, _ = packed_ramdisk.regions(base.read_bytes())
+          if logical == target:
+              print(f'Data seed already matches board.toml: {gib} GiB')
+              sys.exit(0)
+          if logical > target:
+              raise SystemExit(f'Restored Data seed {logical / 1024**3:.2f} GiB is larger than board.toml {gib} GiB')
+          grown = out / f'data-{gib}gib.dbr'
+          if grown.exists():
+              grown.unlink()
+          subprocess.run([sys.executable, 'scripts/seed-data-grow.py', '--gib', str(gib), str(base), str(grown)], check=True)
+          grown.replace(base)
+          print(f'Data seed grown from {logical / 1024**3:.2f} GiB to {gib} GiB')
+          PY
 
       - name: Install build tools
         run: |
@@ -338,7 +374,7 @@ jobs:
         if: always() && steps.build-images.outcome == 'success' && steps.build-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          key: sheng-macos27-nativemetal-v2-${{ inputs.page_size }}-${{ runner.os }}-${{ github.run_id }}
+          key: sheng-macos27-nativemetal-v3-${{ inputs.page_size }}-${{ runner.os }}-${{ hashFiles('device/board.toml') }}-${{ github.run_id }}
           path: |
             UniXNU/out/feeds
             NativeMetal/target
