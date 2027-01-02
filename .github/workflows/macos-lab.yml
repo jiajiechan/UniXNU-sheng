@@ -216,7 +216,8 @@ jobs:
           sys.path.insert(0, 'drivers/DarwinBoot/Test')
           import packed_ramdisk
           if not base.is_file():
-              raise SystemExit('No base data.dbr restored from cache; cannot grow the Data seed')
+              print(f'No base data.dbr in cache; Build images will create a fresh {gib} GiB seed via --init-data')
+              sys.exit(0)
           logical, _ = packed_ramdisk.regions(base.read_bytes())
           if logical == target:
               print(f'Data seed already matches board.toml: {gib} GiB')
@@ -320,7 +321,8 @@ jobs:
             --ram "${{ inputs.ram }}" \
             --gpu-backend native \
             --unixnu ../UniXNU \
-            --uefi ../uefi-sheng
+            --uefi ../uefi-sheng \
+            --init-data
 
       - name: Build root storage
         if: inputs.root_storage
